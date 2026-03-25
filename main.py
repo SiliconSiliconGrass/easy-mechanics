@@ -122,7 +122,7 @@ def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, o
     plt.figure(figsize=(10, 6))
     plt.plot(list_phi, list_x)
     plt.title("x-phi")
-    plt.xlabel("phi (rad)")
+    plt.xlabel("phi (deg)")
     plt.ylabel("x (mm)")
     plt.savefig(output_dir / "x-phi.png", dpi=300)
 
@@ -134,7 +134,7 @@ def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, o
     plt.figure(figsize=(10, 6))
     plt.plot(list_phi, list_v)
     plt.title("v-phi")
-    plt.xlabel("phi (rad)")
+    plt.xlabel("phi (deg)")
     plt.ylabel("v (mm/s)")
     plt.savefig(output_dir / "v-phi.png", dpi=300)
 
@@ -146,7 +146,7 @@ def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, o
     plt.figure(figsize=(10, 6))
     plt.plot(list_phi, list_a)
     plt.title("a-phi")
-    plt.xlabel("phi (rad)")
+    plt.xlabel("phi (deg)")
     plt.ylabel("a (mm/s^2)")
     plt.savefig(output_dir / "a-phi.png", dpi=300)
 
