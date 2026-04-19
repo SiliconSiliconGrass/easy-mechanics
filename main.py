@@ -127,9 +127,10 @@ def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, o
     plt.savefig(output_dir / "x-phi.png", dpi=300)
 
     # v-phi
-    list_x += list_x[:1] # 越界循环访问
     for i in range(len(list_data)):
-        v = (list_x[i + 1] - list_x[i - 1]) / (2 * dt)
+        prev_i = (i - 1 + len(list_data)) % len(list_data)
+        next_i = (i + 1 + len(list_data)) % len(list_data)
+        v = (list_x[prev_i] - list_x[next_i]) / (2 * dt)
         list_v.append(v)
     plt.figure(figsize=(10, 6))
     plt.plot(list_phi, list_v)
@@ -139,9 +140,10 @@ def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, o
     plt.savefig(output_dir / "v-phi.png", dpi=300)
 
     # a-phi
-    list_v += list_v[:1] # 越界循环访问
     for i in range(len(list_data)):
-        a = (list_v[i + 1] - list_v[i - 1]) / (2 * dt)
+        prev_i = (i - 1 + len(list_data)) % len(list_data)
+        next_i = (i + 1 + len(list_data)) % len(list_data)
+        a = (list_v[prev_i] - list_v[next_i]) / (2 * dt)
         list_a.append(a)
     plt.figure(figsize=(10, 6))
     plt.plot(list_phi, list_a)
@@ -151,6 +153,29 @@ def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, o
     plt.savefig(output_dir / "a-phi.png", dpi=300)
 
     save_frames_as_video(frames * 5, output_dir / "video.mp4", fps=1/dt)
+
+
+    clamp_threshold = 1
+    x_array = np.array(list_x)
+    clamp_duration = np.sum(np.abs(x_array - h) < clamp_threshold) * dt
+
+    v_max = max(list_v)
+    a_max = max(list_a)
+
+    data = {
+        "l1": float(l1),
+        "l2": float(l2),
+        "l3": float(l3),
+        "l4": float(l4),
+        "c": float(c),
+        "a": float(a),
+        "b": float(b),
+        "clamp_duration": float(clamp_duration),
+        "v_max": float(v_max),
+        "a_max": float(a_max)
+    }
+    with open(output_dir / "params.yaml", 'w') as f:
+        yaml.safe_dump(data, f)
     
 def main(config_path):
 
@@ -173,6 +198,8 @@ def main(config_path):
 
     # solve length of edges
     l1, l2, l3, l4, c = solve_edges(h, psi, K, N, a, b)
+
+    print('solution:', l1, l2, l3, l4, c)
 
     # do simulation & save results
     t_start = 0
