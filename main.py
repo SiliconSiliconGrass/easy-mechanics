@@ -34,7 +34,7 @@ def solve_edges(h, psi, K, N, a, b) -> tuple[float, float, float, float, float]:
     l3 = solution[x]
     l4 = solution[y]
 
-    print(l3, l4)
+    # print(l3, l4)
 
     # 2. 求解l1和l2 (曲柄长度和与之相连的连杆长度)
     C = Point(0, 0)
@@ -89,7 +89,9 @@ def simulation_step(t, h, psi, K, N, a, b, l1, l2, l3, l4, c) -> tuple[Point, Po
 
     return A, B, C, D, E
 
-def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, output_dir="test"):
+def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, output_dir="test", should_visualize=True):
+
+    param_a = a
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -99,11 +101,12 @@ def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, o
         A, B, C, D, E = simulation_step(t, h, psi, K, N, a, b, l1, l2, l3, l4, c)
         list_data.append((A, B, C, D, E, t))
 
-    frames = []
-    for data in tqdm(list_data, desc="visualizing", unit="step"):
-        A, B, C, D, E, t = data
-        image = visualize(A, B, C, D, E)
-        frames.append(image)
+    if should_visualize:
+        frames = []
+        for data in tqdm(list_data, desc="visualizing", unit="step"):
+            A, B, C, D, E, t = data
+            image = visualize(A, B, C, D, E)
+            frames.append(image)
 
     list_phi = []
     list_x = []
@@ -119,12 +122,17 @@ def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, o
         x = -b - E.y.evalf()
         list_x.append(x)
         list_phi.append(phi)
+
+    x_min_index = list_x.index(min(list_x))
+    list_x = list_x[x_min_index:] + list_x[:x_min_index]
+
     plt.figure(figsize=(10, 6))
     plt.plot(list_phi, list_x)
     plt.title("x-phi")
     plt.xlabel("phi (deg)")
     plt.ylabel("x (mm)")
     plt.savefig(output_dir / "x-phi.png", dpi=300)
+    plt.close()
 
     # v-phi
     for i in range(len(list_data)):
@@ -138,6 +146,7 @@ def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, o
     plt.xlabel("phi (deg)")
     plt.ylabel("v (mm/s)")
     plt.savefig(output_dir / "v-phi.png", dpi=300)
+    plt.close()
 
     # a-phi
     for i in range(len(list_data)):
@@ -151,17 +160,19 @@ def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, o
     plt.xlabel("phi (deg)")
     plt.ylabel("a (mm/s^2)")
     plt.savefig(output_dir / "a-phi.png", dpi=300)
+    plt.close()
 
-    save_frames_as_video(frames * 5, output_dir / "video.mp4", fps=1/dt)
+    if should_visualize:
+        save_frames_as_video(frames * 5, output_dir / "video.mp4", fps=1/dt)
 
-
-    clamp_threshold = 1
+    clamp_threshold = 2.5
     x_array = np.array(list_x)
     clamp_duration = np.sum(np.abs(x_array - h) < clamp_threshold) * dt
 
     v_max = max(list_v)
     a_max = max(list_a)
 
+    a = param_a
     data = {
         "l1": float(l1),
         "l2": float(l2),
@@ -177,7 +188,7 @@ def simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, o
     with open(output_dir / "params.yaml", 'w') as f:
         yaml.safe_dump(data, f)
     
-def main(config_path):
+def main(config_path, should_visualize=True):
 
     with open(config_path, 'r', encoding='utf-8') as file:
         config = yaml.safe_load(file)
@@ -199,13 +210,13 @@ def main(config_path):
     # solve length of edges
     l1, l2, l3, l4, c = solve_edges(h, psi, K, N, a, b)
 
-    print('solution:', l1, l2, l3, l4, c)
+    # print('solution:', l1, l2, l3, l4, c)
 
     # do simulation & save results
     t_start = 0
     t_end = 60 / N # 仿真时长为一个周期
     dt = 1 / fps
-    simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, output_dir=f"./{name}")
+    simulation_main(t_start, t_end, dt, h, psi, K, N, a, b, l1, l2, l3, l4, c, output_dir=f"./{name}", should_visualize=should_visualize)
 
 if __name__ == "__main__":
     main("test.yaml")

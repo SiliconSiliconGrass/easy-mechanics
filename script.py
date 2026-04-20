@@ -12,7 +12,7 @@ for a in tqdm(list_param_a, desc="experiment process", unit="exp"):
 
     config = {
         "name": f"./script_results/a={a}",
-        "fps": 60,
+        "fps": 240,
         "h": 90,
         "b": 300,
         "psi": 45,
